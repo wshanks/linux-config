@@ -1,2 +1,4 @@
 auto_activate_base: false
 repodata_use_zst: true
+plugins:
+  use_sharded_repodata: true
