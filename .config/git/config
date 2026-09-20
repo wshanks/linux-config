@@ -30,12 +30,7 @@ cmd = "nvim -d \"$LOCAL\" \"$REMOTE\""
 [init]
     defaultBranch = main
 
-[credential "https://github.ibm.com"]
-	helper = 
-	helper = !gh auth git-credential
 [credential "https://github.com"]
-	helper = 
-	helper = !/home/wshanks/.local/share/pixi/envs/gh/bin/gh auth git-credential
+	helper = !gh auth git-credential
 [credential "https://gist.github.com"]
-	helper = 
-	helper = !/home/wshanks/.local/share/pixi/envs/gh/bin/gh auth git-credential
+	helper = !gh auth git-credential
