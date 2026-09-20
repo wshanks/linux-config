@@ -167,7 +167,7 @@ gt() {
     --preview 'git show --color=always {} | head -'$LINES
 }
 
-gh() {
+ghi() {
   is_in_git_repo || return
   git log --date=short --format="%C(green)%C(bold)%cd %C(auto)%h%d %s (%an)" --graph --color=always |
   fzf-down --ansi --no-sort --reverse --multi --bind 'ctrl-s:toggle-sort' \
@@ -188,7 +188,7 @@ if [[ $- =~ i ]]; then
     bind '"\C-g\C-f": "$(gf)\e\C-e\er"'
     bind '"\C-g\C-b": "$(gb)\e\C-e\er"'
     bind '"\C-g\C-t": "$(gt)\e\C-e\er"'
-    bind '"\C-g\C-h": "$(gh)\e\C-e\er"'
+    bind '"\C-g\C-h": "$(ghi)\e\C-e\er"'
     bind '"\C-g\C-r": "$(gr)\e\C-e\er"'
 fi
 # git
