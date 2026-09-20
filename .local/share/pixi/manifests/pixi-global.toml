@@ -1,10 +1,5 @@
 version = 1
 
-[envs.black]
-channels = ["conda-forge"]
-dependencies = { black = "*", jupyter = "*" , ipython = "*", tokenize-rt = "*" }
-exposed = { black = "black", blackd = "blackd" }
-
 [envs.pre-commit]
 channels = ["conda-forge"]
 dependencies = { pre-commit = "*" }
@@ -70,26 +65,6 @@ channels = ["conda-forge"]
 dependencies = { uv = "*" }
 exposed = { uv = "uv", uvx = "uvx" }
 
-[envs.pdm]
-channels = ["conda-forge"]
-dependencies = { pdm = "*", setuptools = "*" }
-exposed = { pdm = "pdm" }
-
-[envs.tox]
-channels = ["conda-forge"]
-dependencies = { tox = "*", tox-current-env = "*", tox-uv = "*", python-uv = "*" }
-exposed = { tox = "tox" }
-
-[envs.feedrattler]
-channels = ["conda-forge"]
-dependencies = { feedrattler = "*" }
-exposed = { feedrattler = "feedrattler" }
-
-[envs.ipython]
-channels = ["conda-forge"]
-dependencies = { ipython = "*" }
-exposed = { ipython = "ipython", ipython3 = "ipython3" }
-
 [envs.python]
 channels = ["conda-forge"]
 dependencies = { python = "3.12.*" }
@@ -119,3 +94,68 @@ exposed = { pylsp = "pylsp" }
 channels = ["conda-forge"]
 dependencies = { lua-language-server = "*" }
 exposed = { lua-language-server = "lua-language-server" }
+
+[envs.tox]
+channels = ["conda-forge"]
+dependencies = { tox = "*", tox-current-env = "*", tox-uv = "*" }
+exposed = { tox = "tox" }
+
+[envs.feedrattler]
+channels = ["conda-forge"]
+dependencies = { feedrattler = "*" }
+exposed = { feedrattler = "feedrattler" }
+
+[envs.lefthook]
+channels = ["conda-forge"]
+dependencies = { lefthook = "*" }
+exposed = { lefthook = "lefthook" }
+
+[envs.pdftotext]
+channels = ["conda-forge"]
+dependencies = { pdftotext = "*" }
+exposed = { pdftotext = "pdftotext" }
+
+[envs.ty]
+channels = ["conda-forge"]
+dependencies = { ty = "*" }
+exposed = { ty = "ty" }
+
+[envs.just]
+channels = ["conda-forge"]
+dependencies = { just = "*" }
+exposed = { just = "just" }
+
+[envs.clang-format]
+channels = ["conda-forge"]
+dependencies = { clang-format = "*" }
+exposed = { clang-format = "clang-format" }
+
+[envs.nono]
+channels = ["conda-forge"]
+dependencies = { nono = "*" }
+exposed = { nono = "nono" }
+
+[envs.gh]
+channels = ["conda-forge"]
+dependencies = { gh = "*" }
+exposed = { gh = "gh" }
+
+[envs.ipython]
+channels = ["conda-forge"]
+dependencies = { ipython = "*" }
+exposed = { ipython = "ipython", ipython3 = "ipython3" }
+
+[envs.black]
+channels = ["conda-forge"]
+dependencies = { black = "*", jupyter = "*", tokenize-rt = "*" }
+exposed = { black = "black", blackd = "blackd" }
+
+[envs.fzf]
+channels = ["conda-forge"]
+dependencies = { fzf = "*" }
+exposed = { fzf = "fzf" }
+
+[envs.ripgrep]
+channels = ["conda-forge"]
+dependencies = { ripgrep = "*" }
+exposed = { rg = "rg" }
