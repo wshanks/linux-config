@@ -102,10 +102,8 @@ __my_git_ps1 ()
 }
 PROMPT_COMMAND='__my_git_ps1'
 
-# autojump
-if [ -n "${TOOLBOX_PATH}" ]; then
-    source /etc/profile.d/autojump.sh
-fi
+# zoxide
+type zoxide > /dev/null && eval "$(zoxide init bash)"
 # conda
 __conda_setup="$("$HOME/.conda/bin/conda" 'shell.bash' 'hook' 2> /dev/null)"
 if [ $? -eq 0 ]; then
