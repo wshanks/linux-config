@@ -164,3 +164,14 @@ exposed = { rg = "rg" }
 channels = ["conda-forge"]
 dependencies = { zoxide = "*" }
 exposed = { zoxide = "zoxide" }
+
+[envs.ghostty]
+channels = ["conda-forge"]
+dependencies = { ghostty = "*" }
+exposed = { ghostty = "ghostty" }
+shortcuts = ["ghostty"]
+
+[envs.atuin]
+channels = ["conda-forge"]
+dependencies = { atuin = "*" }
+exposed = { atuin = "atuin" }

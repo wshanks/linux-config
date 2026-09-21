@@ -129,6 +129,8 @@ alias ktab="qdbus $KONSOLE_DBUS_SERVICE $KONSOLE_DBUS_WINDOW newSession"
 # fzf
 if [ -f /usr/share/fzf/shell/key-bindings.bash ]; then
     source /usr/share/fzf/shell/key-bindings.bash
+elif [ -f "${PIXI_HOME}/envs/fzf/share/fzf/shell/key-bindings.bash" ]; then
+    source "${PIXI_HOME}/envs/fzf/share/fzf/shell/key-bindings.bash"
 elif [ -f ~/.fzf.bash ]; then
     source ~/.fzf.bash
 fi
@@ -189,6 +191,10 @@ if [[ $- =~ i ]]; then
     bind '"\C-g\C-h": "$(ghi)\e\C-e\er"'
     bind '"\C-g\C-r": "$(gr)\e\C-e\er"'
 fi
+# atuin (overrides fzf)
+export ATUIN_NOBIND="true"
+eval "$(atuin init bash)"
+atuin-bind '\C-r' atuin-search
 # git
 alias gdiff='git difftool -t vimdiff'
 # Add github remote by user name
@@ -241,3 +247,8 @@ alias ujournalctl="journalctl --user"
 
 # vim -- temporary until I learn to type nvim
 alias vim=nvim
+
+# bash, default on most Linux distributions
+for file in "${PIXI_HOME}/completions/bash/"*; do
+    [ -e "$file" ] && source "$file"
+done
