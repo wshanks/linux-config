@@ -34,3 +34,5 @@ cmd = "nvim -d \"$LOCAL\" \"$REMOTE\""
 	helper = !gh auth git-credential
 [credential "https://gist.github.com"]
 	helper = !gh auth git-credential
+[merge]
+	tool = nvimdiff

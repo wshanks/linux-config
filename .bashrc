@@ -196,7 +196,7 @@ export ATUIN_NOBIND="true"
 eval "$(atuin init bash)"
 atuin-bind '\C-r' atuin-search
 # git
-alias gdiff='git difftool -t vimdiff'
+alias gdiff='git difftool -t nvimdiff'
 # Add github remote by user name
 function ghremote() {
     local repo
