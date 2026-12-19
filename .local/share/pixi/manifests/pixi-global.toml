@@ -115,11 +115,6 @@ channels = ["conda-forge"]
 dependencies = { pdftotext = "*" }
 exposed = { pdftotext = "pdftotext" }
 
-[envs.ty]
-channels = ["conda-forge"]
-dependencies = { ty = "*" }
-exposed = { ty = "ty" }
-
 [envs.just]
 channels = ["conda-forge"]
 dependencies = { just = "*" }
@@ -175,3 +170,8 @@ shortcuts = ["ghostty"]
 channels = ["conda-forge"]
 dependencies = { atuin = "*" }
 exposed = { atuin = "atuin" }
+
+[envs.pandoc]
+channels = ["conda-forge"]
+dependencies = { pandoc = "*" }
+exposed = { pandoc = "pandoc", pandoc-lua = "pandoc-lua", pandoc-server = "pandoc-server" }
