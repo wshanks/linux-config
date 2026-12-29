@@ -1,2 +1,2 @@
 #!/bin/sh
-exec nvim --clean -n "$@"
+NVIM_LOG_FILE=/dev/null exec nvim --clean -n "$@"
