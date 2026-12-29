@@ -175,3 +175,8 @@ exposed = { atuin = "atuin" }
 channels = ["conda-forge"]
 dependencies = { pandoc = "*" }
 exposed = { pandoc = "pandoc", pandoc-lua = "pandoc-lua", pandoc-server = "pandoc-server" }
+
+[envs.nodejs]
+channels = ["conda-forge"]
+dependencies = { nodejs = "*" }
+exposed = { node = "node", npm = "npm", npx = "npx" }
