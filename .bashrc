@@ -72,6 +72,12 @@ if [[ $- =~ i ]]; then
     stty -ixon
 fi
 
+# Make neovim default when it is available
+if command -v nvim >/dev/null 2>&1; then
+    export EDITOR=nvim
+    export VISUAL=nvim
+fi
+
 # git bash prompt
 GIT_PS1_SHOWDIRTYSTATE=1
 GIT_PS1_SHOWSTASHSTATE=1
