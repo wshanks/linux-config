@@ -36,3 +36,7 @@ cmd = "nvim -d \"$LOCAL\" \"$REMOTE\""
 	helper = !gh auth git-credential
 [merge]
 	tool = nvimdiff
+[ghq]
+	root = /home/wshanks/Documents/Code/working
+[repo-get "github.com/conda-forge/*-feedstock"]
+	run = git remote add regro-cf-autotick-bot git@github.com:regro-cf-autotick-bot/{repo}.git

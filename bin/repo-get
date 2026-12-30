@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+"""repo-get: clone a repo into <root>/<host>/<org>/<repo>, optionally forking it.
+
+Usage: repo-get [-f] TARGET
+       repo-get --shell-init
+
+TARGET is a clone URL or `owner/repo` (github.com, over ssh).
+
+  -f, --fork     Fork on the host with `gh repo fork` (an existing fork is
+                 reused, whatever its name), clone the project with its remote
+                 named `upstream`, and add your fork as `origin`. The checkout
+                 goes at the project's path, not the fork's.
+  --shell-init   Print a shell function that wraps repo-get and cd's into the
+                 checkout: eval "$(repo-get --shell-init)" in ~/.bashrc.
+
+The checkout's path is the only thing printed on stdout; everything else goes
+to stderr. If it already exists, nothing is cloned and its path is printed.
+
+Configuration is read from git config, like ghq:
+
+  ghq.root       The root directory (first value if several). Default: ~/ghq.
+
+  repo-get.<glob>.run
+                 A command to run in a new checkout whose host/org/repo
+                 matches <glob> (fnmatch, case-sensitive). Split like a shell
+                 command line, not run through a shell; {host}, {org}, {repo}
+                 and {path} are substituted. Multi-valued: each runs in order.
+
+For example, to add the conda-forge autotick bot's fork as a remote:
+
+  git config --global ghq.root ~/src
+  git config --global 'repo-get.github.com/conda-forge/*-feedstock.run' \\
+      'git remote add regro-cf-autotick-bot git@github.com:regro-cf-autotick-bot/{repo}.git'
+
+Needs git, and gh for --fork.
+"""
+
+import argparse
+import fnmatch
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+
+SHORTHAND = re.compile(r"^[\w.-]+/[\w.-]+$")
+SHELL_INIT = """\
+repo-get() {
+    case "$1" in -h|--help|--shell-init) command repo-get "$@"; return;; esac
+    local dir
+    dir=$(command repo-get "$@") && cd "$dir"
+}
+"""
+
+
+class GetError(Exception):
+    pass
+
+
+def parse_remote(url: str) -> tuple[str, str, str] | None:
+    """(host, org, repo) from an https, ssh:// or scp-style remote URL."""
+    m = (re.match(r"^[a-z+]+://(?:[^@/]+@)?([^/:]+)(?::\d+)?/(.+)$", url.strip())
+         or re.match(r"^(?:[^@/]+@)?([^/:]+):(?!//)(.+)$", url.strip()))
+    if not m:
+        return None
+    host, path = m.groups()
+    parts = path.strip("/").removesuffix(".git").split("/")
+    if len(parts) != 2 or not all(parts):
+        return None
+    return host.lower(), parts[0], parts[1]
+
+
+def resolve_target(target: str) -> tuple[str, tuple[str, str, str]]:
+    """(clone URL, (host, org, repo)) for a URL or owner/repo shorthand."""
+    if SHORTHAND.match(target):
+        org, repo = target.split("/")
+        return f"git@github.com:{org}/{repo}.git", ("github.com", org, repo)
+    parsed = parse_remote(target)
+    if not parsed:
+        raise GetError(f"not a repo URL or owner/repo: {target!r}")
+    return target, parsed
+
+
+def git_config(*args: str) -> str:
+    r = subprocess.run(["git", "config", *args], capture_output=True, text=True, check=False)
+    return r.stdout if r.returncode == 0 else ""
+
+
+def get_root() -> Path:
+    roots = git_config("--path", "--get-all", "ghq.root").splitlines()
+    return Path(roots[0] if roots else "~/ghq").expanduser().absolute()
+
+
+def get_hooks() -> list[tuple[str, str]]:
+    """(glob, command) pairs from repo-get.<glob>.run, in config order."""
+    hooks = []
+    # --null: each entry is "key\nvalue\0", so values and globs can hold anything.
+    for entry in filter(None, git_config("--null", "--get-regexp", r"^repo-get\..+\.run$")
+                        .split("\0")):
+        key, _, value = entry.partition("\n")
+        hooks.append((key[len("repo-get."):-len(".run")], value))
+    return hooks
+
+
+def run(cmd: list[str], cwd: Path | None = None, env: dict | None = None,
+        capture: bool = False) -> str:
+    print(f"$ {shlex.join(cmd)}", file=sys.stderr)
+    r = subprocess.run(cmd, cwd=cwd, env=env, check=False, text=True,
+                       stdout=subprocess.PIPE if capture else 2)  # keep stdout for the path
+    if r.returncode:
+        raise GetError(f"{cmd[0]} exited {r.returncode}")
+    return (r.stdout or "").strip()
+
+
+def gh(host: str, *args: str) -> str:
+    return run(["gh", *args], env={**os.environ, "GH_HOST": host}, capture=True)
+
+
+def find_fork(host: str, org: str, repo: str) -> str:
+    """owner/name of your fork of org/repo, creating it if needed."""
+    gh(host, "repo", "fork", f"{org}/{repo}", "--clone=false", "--remote=false")
+    forks = json.loads(gh(host, "repo", "list", "--fork", "--limit", "1000",
+                          "--json", "nameWithOwner,parent"))
+    for f in forks:
+        parent = f.get("parent") or {}
+        owner = (parent.get("owner") or {}).get("login", "")
+        if owner.lower() == org.lower() and parent.get("name", "").lower() == repo.lower():
+            return f["nameWithOwner"]
+    raise GetError(f"forked {org}/{repo} but can't find the fork in `gh repo list --fork`")
+
+
+def clone(url: str, dest: Path, host: str, org: str, repo: str, fork: bool) -> None:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if not fork:
+        run(["git", "clone", url, str(dest)])
+        return
+    mine = find_fork(host, org, repo)
+    run(["git", "clone", "--origin", "upstream", url, str(dest)])
+    fork_url = (f"https://{host}/{mine}.git" if url.startswith(("https://", "http://"))
+                else f"git@{host}:{mine}.git")
+    run(["git", "remote", "add", "origin", fork_url], cwd=dest)
+    run(["git", "fetch", "--quiet", "origin"], cwd=dest)
+
+
+def run_hooks(dest: Path, host: str, org: str, repo: str) -> None:
+    key = f"{host}/{org}/{repo}"
+    fields = {"host": host, "org": org, "repo": repo, "path": str(dest)}
+    for pattern, command in get_hooks():
+        if fnmatch.fnmatchcase(key, pattern):
+            run([part.format(**fields) for part in shlex.split(command)], cwd=dest)
+
+
+def get(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(
+        prog="repo-get", usage=argparse.SUPPRESS, description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("target", nargs="?")
+    ap.add_argument("-f", "--fork", action="store_true", help="fork, clone as upstream + origin")
+    ap.add_argument("--shell-init", action="store_true", help="print a cd-ing shell wrapper")
+    args = ap.parse_args(argv)
+    if args.shell_init:
+        print(SHELL_INIT, end="")
+        return 0
+    if not args.target:
+        ap.error("TARGET is required")
+
+    url, (host, org, repo) = resolve_target(args.target)
+    dest = get_root() / host / org / repo
+    if dest.exists():
+        print(f"{dest} already exists; not cloning", file=sys.stderr)
+    else:
+        clone(url, dest, host, org, repo, args.fork)
+        run_hooks(dest, host, org, repo)
+    print(dest)
+    return 0
+
+
+def main() -> None:
+    try:
+        sys.exit(get())
+    except GetError as e:
+        print(f"repo-get: {e}", file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

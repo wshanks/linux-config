@@ -203,6 +203,9 @@ eval "$(atuin init bash)"
 atuin-bind '\C-r' atuin-search
 # git
 alias gdiff='git difftool -t nvimdiff'
+if command -v repo-get >/dev/null 2>&1; then
+    eval "$(repo-get --shell-init)"
+fi
 # Add github remote by user name
 function ghremote() {
     local repo
