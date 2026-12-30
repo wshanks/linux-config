@@ -20,6 +20,7 @@ Plug('lewis6991/gitsigns.nvim')
 Plug('tpope/vim-fugitive')
 Plug('christoomey/vim-tmux-navigator')
 Plug('stevearc/aerial.nvim')
+Plug('jakewvincent/mkdnflow.nvim')
 -- lsp/completion stuff
 Plug('neovim/nvim-lspconfig')
 Plug('hrsh7th/nvim-cmp')
@@ -306,6 +307,17 @@ if ok then
         -- Not copied from the readme:
         map('n', '<leader>gb', gitsigns.blame)
       end
+    })
+end
+
+-- markdown --
+ok, mkdnflow = pcall(require, "mkdnflow")
+if ok then
+    mkdnflow.setup({
+        modules = {
+            maps = false,
+            foldtext = false,
+        },
     })
 end
 
