@@ -311,13 +311,38 @@ if ok then
 end
 
 -- markdown --
+local grp = vim.api.nvim_create_augroup("MarkdownViews", { clear = true })
+vim.api.nvim_create_autocmd("BufWinLeave", { group = grp, pattern = "*.md", command = "mkview" })
+vim.api.nvim_create_autocmd("BufWinEnter", { group = grp, pattern = "*.md", command = "silent! loadview" })
+
 ok, mkdnflow = pcall(require, "mkdnflow")
 if ok then
     mkdnflow.setup({
         modules = {
             maps = false,
             foldtext = false,
+            folds = false,
         },
+        on_attach = function(bufnr)
+            local opts = { buffer = bufnr }
+            -- vim.keymap.set('n', '<CR>', '<Cmd>MkdnEnter<CR>', opts)
+            -- vim.keymap.set('n', '<BS>', '<Cmd>MkdnGoBack<CR>', opts)
+            -- vim.keymap.set('n', '<Tab>', '<Cmd>MkdnNextLink<CR>', opts)
+            vim.keymap.set({ 'n', 'v' }, '<C-Space>', function() vim.cmd("MkdnToggleToDo") end, opts)
+
+            vim.keymap.set("n", "<Tab>", "za", opts)
+
+            vim.opt_local.foldtext = ""
+            vim.opt_local.fillchars:append({ fold = " " })
+            vim.opt_local.foldmethod = "expr"
+            vim.opt_local.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+            vim.opt_local.foldlevel = 7
+            vim.schedule(function()
+                if vim.api.nvim_buf_is_valid(bufnr) then
+                    vim.api.nvim_buf_call(bufnr, function() vim.cmd("silent! loadview") end)
+                end
+            end)
+        end,
     })
 end
 
