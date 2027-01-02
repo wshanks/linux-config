@@ -452,8 +452,7 @@ if ok then
     nvimtreesitter.setup {
     -- one of "all", "language", or a list of languages
         ensure_installed = {
-            "c", "bash", "json", "lua", "markdown", "python", "rust", "terraform",
-            "yaml",
+            "bash", "json", "python", "rust", "terraform", "yaml",
         },
         highlight = {
             enable = false,              -- false will disable the whole extension
