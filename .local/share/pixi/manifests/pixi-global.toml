@@ -183,5 +183,5 @@ exposed = { node = "node", npm = "npm", npx = "npx" }
 
 [envs.nvim]
 channels = ["conda-forge"]
-dependencies = { nvim = "*" }
+dependencies = { nvim = "*", tree-sitter-cli = "*" }
 exposed = { nvim = "nvim" }

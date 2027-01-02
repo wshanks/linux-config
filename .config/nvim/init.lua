@@ -446,22 +446,21 @@ vim.api.nvim_create_autocmd("VimEnter", {
 })
 
 -- nvim-treesitter config
+-- Neovim bundles c, lua, markdown, markdown_inline, query, vim, and vimdoc
+-- parsers; don't install those here or they shadow the bundled versions.
 local nvimtreesitter
-ok, nvimtreesitter = pcall(require, 'nvim-treesitter.configs')
+ok, nvimtreesitter = pcall(require, 'nvim-treesitter')
 if ok then
-    nvimtreesitter.setup {
-    -- one of "all", "language", or a list of languages
-        ensure_installed = {
-            "bash", "json", "python", "rust", "terraform", "yaml",
-        },
-        highlight = {
-            enable = false,              -- false will disable the whole extension
-            -- Python syntax looks worse with nvim-treesitter
-            disable = { "python" },  -- list of language that will be disabled
-        },
-        fold = { enable = true },
-        indent = { enable = true, disable = { 'yaml' }}
-    }
+    nvimtreesitter.install({ "bash", "json", "python", "rust", "terraform", "yaml" })
+    vim.api.nvim_create_autocmd("FileType", {
+        group = vim.api.nvim_create_augroup("TreesitterIndent", { clear = true }),
+        -- Filetype names, not parser names (the bash parser serves ft=sh).
+        -- yaml intentionally omitted: treesitter indent is poor there.
+        pattern = { "sh", "bash", "json", "python", "rust", "terraform" },
+        callback = function()
+            vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+        end,
+    })
 end
 
 -- ALE config
