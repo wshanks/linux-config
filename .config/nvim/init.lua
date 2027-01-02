@@ -20,7 +20,6 @@ Plug('lewis6991/gitsigns.nvim')
 Plug('tpope/vim-fugitive')
 Plug('christoomey/vim-tmux-navigator')
 Plug('stevearc/aerial.nvim')
-Plug('jakewvincent/mkdnflow.nvim')
 -- lsp/completion stuff
 Plug('neovim/nvim-lspconfig')
 Plug('hrsh7th/nvim-cmp')
@@ -311,40 +310,82 @@ if ok then
 end
 
 -- markdown --
-local grp = vim.api.nvim_create_augroup("MarkdownViews", { clear = true })
-vim.api.nvim_create_autocmd("BufWinLeave", { group = grp, pattern = "*.md", command = "mkview" })
-vim.api.nvim_create_autocmd("BufWinEnter", { group = grp, pattern = "*.md", command = "silent! loadview" })
+-- To-do checkboxes: cycle [ ] -> [-] -> [X] -> [ ]. A list item without a
+-- checkbox gains one; plain text becomes "- [ ] text". Headings, quotes,
+-- tables, fences, thematic breaks, code blocks and front matter are skipped.
+local todo_next = { [' '] = '-', ['-'] = 'X', ['x'] = ' ', ['X'] = ' ' }
 
-ok, mkdnflow = pcall(require, "mkdnflow")
-if ok then
-    mkdnflow.setup({
-        modules = {
-            maps = false,
-            foldtext = false,
-            folds = false,
-        },
-        on_attach = function(bufnr)
-            local opts = { buffer = bufnr }
-            -- vim.keymap.set('n', '<CR>', '<Cmd>MkdnEnter<CR>', opts)
-            -- vim.keymap.set('n', '<BS>', '<Cmd>MkdnGoBack<CR>', opts)
-            -- vim.keymap.set('n', '<Tab>', '<Cmd>MkdnNextLink<CR>', opts)
-            vim.keymap.set({ 'n', 'v' }, '<C-Space>', function() vim.cmd("MkdnToggleToDo") end, opts)
-
-            vim.keymap.set("n", "<Tab>", "za", opts)
-
-            vim.opt_local.foldtext = ""
-            vim.opt_local.fillchars:append({ fold = " " })
-            vim.opt_local.foldmethod = "expr"
-            vim.opt_local.foldexpr = "v:lua.vim.treesitter.foldexpr()"
-            vim.opt_local.foldlevel = 7
-            vim.schedule(function()
-                if vim.api.nvim_buf_is_valid(bufnr) then
-                    vim.api.nvim_buf_call(bufnr, function() vim.cmd("silent! loadview") end)
-                end
-            end)
-        end,
-    })
+local in_markdown_literal = function(lnum)
+    local found, node = pcall(vim.treesitter.get_node, { pos = { lnum - 1, 0 } })
+    while found and node do
+        local t = node:type()
+        if t == 'fenced_code_block' or t == 'minus_metadata' then return true end
+        node = node:parent()
+    end
+    return false
 end
+
+local toggle_todo_line = function(lnum)
+    if in_markdown_literal(lnum) then return end
+    local line = vim.fn.getline(lnum)
+    local indent, marker, space, rest = line:match('^(%s*)([-*+])(%s+)(.*)$')
+    if not marker then
+        indent, marker, space, rest = line:match('^(%s*)(%d+[.)])(%s+)(.*)$')
+    end
+    local new
+    if marker then
+        local state, after = rest:match('^%[([ xX%-])%](.*)$')
+        if state then
+            new = indent .. marker .. space .. '[' .. todo_next[state] .. ']' .. after
+        else
+            new = indent .. marker .. space .. '[ ] ' .. rest
+        end
+    else
+        indent, rest = line:match('^(%s*)(.*)$')
+        if rest == '' or rest:match('^[#>|`~]') or rest:match('^([-*_])%s*%1%s*%1') then
+            return
+        end
+        new = indent .. '- [ ] ' .. rest
+    end
+    vim.fn.setline(lnum, new)
+end
+
+local toggle_todo = function()
+    local first, last = vim.fn.line('v'), vim.fn.line('.')
+    if first > last then first, last = last, first end
+    for lnum = first, last do toggle_todo_line(lnum) end
+end
+
+local md_grp = vim.api.nvim_create_augroup("MarkdownConfig", { clear = true })
+vim.api.nvim_create_autocmd("FileType", {
+    group = md_grp,
+    pattern = "markdown",
+    callback = function(args)
+        local opts = { buffer = args.buf }
+        vim.keymap.set({ 'n', 'x' }, '<C-Space>', toggle_todo, opts)
+        vim.keymap.set("n", "<Tab>", "za", opts)
+
+        vim.opt_local.foldtext = ""
+        vim.opt_local.fillchars:append({ fold = " " })
+        vim.opt_local.foldmethod = "expr"
+        vim.opt_local.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+        vim.opt_local.foldlevel = 7
+    end,
+})
+-- Save/restore fold state. loadview is deferred so the treesitter folds
+-- exist before the saved open/closed state is applied to them.
+vim.api.nvim_create_autocmd("BufWinLeave", { group = md_grp, pattern = "*.md", command = "mkview" })
+vim.api.nvim_create_autocmd("BufWinEnter", {
+    group = md_grp,
+    pattern = "*.md",
+    callback = function(args)
+        vim.schedule(function()
+            if vim.api.nvim_buf_is_valid(args.buf) then
+                vim.api.nvim_buf_call(args.buf, function() vim.cmd("silent! loadview") end)
+            end
+        end)
+    end,
+})
 
 -- Aerial
 local aerial
